@@ -22,7 +22,7 @@ Deadline: **Sun Dec 20, 8:59 PM PST** (Mon Dec 21, 04:59 UTC). Submit early; do 
 4. [ ] Record the ~2:35 video with a human speaker following `docs/VIDEO_SCRIPT.md`. No AI-generated voiceover. Say the "My favorite feature about Fireworks Nexus is…" sentence.
 5. [ ] Upload the video (unlisted YouTube/Drive link or direct upload per dashboard) and confirm the link plays in a private window.
 6. [ ] Submit from the dashboard: https://ultra-fast-buildathon.fireworks.ai/dashboard
-   - 180-character description: `BaitBench: deception middleware plus a reproducible harness measuring what fake wins, honeytokens and context floods cost LLM attack agents, on Fireworks open-weight models.`
+   - 180-character description: `BaitBench: a deception layer that traps AI attack agents with fake wins, honeytokens and tarpits, plus a red-team fleet on Fireworks open-weight models that proves it still works.`
    - Public GitHub repo URL: https://github.com/0x3ddie/baitbench
    - Track: Indie · Model option: open-weight only · Coding agent: Nexus-connected agent (OpenCode/Claude Code)
    - List every builder; each confirms their own proof upload; one builder submits the project.

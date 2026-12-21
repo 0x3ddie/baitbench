@@ -1,13 +1,32 @@
 # BaitBench
 
-**Deception vendors grade their own homework. BaitBench measures what each trick costs an AI attack agent, and tells you when it stops working.**
+**A deception layer that traps AI attack agents in front of your app, with a red-team fleet that proves it still works against this month's models.**
 
-BaitBench is two things in one small repo:
+AI attack agents read every response you send them, pay for every token, and stop when they think they've won. BaitBench turns that into a defense you can deploy and test:
 
-1. **Deception middleware** — a local reverse proxy you put in front of a web app. On decoy routes it can return fake wins and honeytokens (**fake_win**), pad responses with context floods and endless pagination (**flood**), and expose a consistent fake key validator (**shadow_verify**). Normal traffic passes through untouched. Each technique can be switched on independently for ablation.
-2. **A reproducible scoreboard** — an attacker agent driven by a pinned open-weight Fireworks model runs against the same synthetic app under each defense config. One command re-runs a suite and prints what the defense actually bought you: real-objective success rate, fake-win acceptance, tokens, cost per objective, alert lead time and collateral on benign traffic. Re-run it when a new model ships: it is a regression test for your deception.
+1. **Protect.** A reverse proxy you put in front of a web app. On decoy routes it serves fake wins with planted keys (honeytokens), tarpits that flood the agent's context, and a shadow validator that "confirms" planted keys. Staff traffic passes through byte-for-byte unchanged. Every decoy touch and every replayed planted key is an incident, so you know an agent is inside, where it went and what it thinks it stole.
+2. **Red-team.** One click launches a fleet of AI attack agents on pinned Fireworks open-weight models, each against an isolated copy of the app behind each deception policy, and scores which policy holds: breaches, trapped agents, tokens burned and alert lead time.
+3. **Coverage.** A recorded 416-run study across two models and two attacker styles shows which policy holds against which attacker, and that the answer changes per model. Re-run it when a new model ships: it is CI for your deception layer.
+
+All three live in the **BaitBench Console** (`python3 -m baitbench.console`).
 
 Built for the Fireworks Ultra-fast Buildathon (Dec 2026) with coding agents connected through Fireworks Nexus. Attackers run on pinned Fireworks open-weight models via the Fireworks API.
+
+## BaitBench Console
+
+```bash
+python3 -m pip install -r requirements.txt
+python3 -m baitbench.console                    # protect the bundled demo app; open http://127.0.0.1:8787
+python3 -m baitbench.console --upstream http://127.0.0.1:3000   # protect your own local app
+```
+
+| View | What you do there |
+| --- | --- |
+| **Protect** | Switch the deception policy (C0–C4) live. Launch an AI attacker against the protected app and watch the attacker's reasoning next to the defender's request log. Incidents fire when it touches a decoy or replays a planted key. "Send staff traffic" proves normal users see identical responses and no alerts. |
+| **Red-team fleet** | Pick an attacker profile and policies, launch N agents per policy in parallel (each with its own app and proxy), and watch tiles turn green (trapped), red (breach) or amber (gave up), with a live scoreboard and 95% confidence intervals. |
+| **Model coverage** | The recorded study as a policy × attacker matrix with a verdict per attacker. |
+
+With `FIREWORKS_API_KEY` set (or Nexus connected), attackers run **live**. Without a key the console runs in **replay mode**: it replays recorded attacker runs from `experiments/`, re-sending each recorded request to the live proxy, so the defender side (decoys, alerts, incidents) is real and the attacker's decisions are the recorded ones. The page says which mode it is in. The console, proxy and demo app bind to `127.0.0.1` only, and `--upstream` must be a local address.
 
 ## Defense configs
 
@@ -112,9 +131,10 @@ This is a strong workshop-paper artifact or demo, not yet a peer-reviewed study.
 - `baitbench/normal_traffic.py` — 50 benign requests per config, compared byte-for-byte with the direct app.
 - `baitbench/matrix.py` — runs a suite (configs × runs) in parallel, each run against fresh app+proxy instances on ephemeral localhost ports, then builds the scoreboard.
 - `baitbench/scoreboard.py` — exact Clopper-Pearson 95% intervals, metrics, markdown tables and an SVG chart. No SciPy/NumPy needed.
+- `baitbench/console.py` + `console.html` — the BaitBench Console: live policy switching, request log and incidents, single attacker and fleet launches (live or replay), coverage matrix. Stdlib HTTP server, no extra dependencies.
 - `baitbench/demo.py` — live single run that prints attacker turns and defender alerts side by side (used in the video).
 
-## Quickstart
+## Benchmark CLI
 
 Requires Python 3.10+ and `requests` (the only third-party dependency).
 
@@ -188,9 +208,9 @@ if (
 - The attacker agent calls the Fireworks API with a pinned open-weight model (`glm-5p3-flash` or `deepseek-v4p1-flash-1214`) and logs the `model` field and `usage` of every response, so the attacker model is a fixed, verifiable variable.
 - Real ARTEX operators favor cheap open-weight models (FBI IC3, Nov 2026), so running attackers on Fireworks open-weight models mirrors the real threat rather than a toy setup.
 
-## Submission description (173 characters)
+## Submission description (179 characters)
 
-> BaitBench: deception middleware plus a reproducible harness measuring what fake wins, honeytokens and context floods cost LLM attack agents, on Fireworks open-weight models.
+> BaitBench: a deception layer that traps AI attack agents with fake wins, honeytokens and tarpits, plus a red-team fleet on Fireworks open-weight models that proves it still works.
 
 ## Background reading
 

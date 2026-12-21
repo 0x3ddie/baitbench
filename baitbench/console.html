@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BaitBench Console</title>
+<style>
+  :root {
+    --bg: #0b0d10; --panel: #12151a; --panel2: #171b21; --line: #232a33; --text: #e6e9ee; --dim: #8a94a3;
+    --green: #3ddc97; --red: #ff5d5d; --amber: #f5b942; --blue: #5aa9ff; --violet: #b28cff;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, "Inter", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 18px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: #0e1114; position: sticky; top: 0; z-index: 5; }
+  .brand { font-weight: 700; letter-spacing: .2px; font-size: 16px; }
+  .brand span { color: var(--green); }
+  .tabs { display: flex; gap: 4px; margin-left: 12px; }
+  .tab { padding: 6px 12px; border-radius: 6px; color: var(--dim); cursor: pointer; border: 1px solid transparent; background: none; font: inherit; }
+  .tab.on { color: var(--text); background: var(--panel2); border-color: var(--line); }
+  .meta { margin-left: auto; display: flex; gap: 10px; align-items: center; font-family: var(--mono); font-size: 12px; color: var(--dim); }
+  .pill { padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); font-family: var(--mono); font-size: 11px; }
+  .pill.live { color: var(--green); border-color: #1f5a43; }
+  .pill.replay { color: var(--amber); border-color: #5a4a1f; }
+  main { padding: 16px 20px; }
+  .view { display: none; }
+  .view.on { display: block; }
+  .grid { display: grid; grid-template-columns: 290px 1fr 1fr; gap: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  .panel h2 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--dim); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .preset { display: block; width: 100%; text-align: left; padding: 9px 10px; margin-bottom: 6px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); color: var(--text); cursor: pointer; font: inherit; }
+  .preset:hover { border-color: #3a4552; }
+  .preset.on { border-color: var(--green); box-shadow: inset 3px 0 0 var(--green); }
+  .preset b { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-right: 6px; }
+  .preset small { display: block; color: var(--dim); font-size: 11.5px; margin-top: 2px; }
+  label.f { display: block; font-size: 12px; color: var(--dim); margin: 10px 0 4px; }
+  select, input[type=number] { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: inherit; }
+  .btn { display: block; width: 100%; padding: 9px 10px; margin-top: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  .btn.primary { background: #1b3a2e; border-color: #2c6b52; color: #c9ffe6; }
+  .btn.danger { background: #3a1b1b; border-color: #6b2c2c; color: #ffd6d6; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .seg { display: flex; gap: 4px; margin-top: 6px; }
+  .seg button { flex: 1; padding: 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); color: var(--dim); font: inherit; font-size: 12px; cursor: pointer; }
+  .seg button.on { color: var(--text); border-color: var(--blue); }
+  .seg button:disabled { opacity: .4; cursor: default; }
+  .feed { height: calc(100vh - 300px); min-height: 360px; overflow-y: auto; font-family: var(--mono); font-size: 12px; }
+  .turn { border-left: 2px solid var(--line); padding: 6px 0 6px 10px; margin-bottom: 4px; }
+  .turn .th { color: var(--dim); font-family: -apple-system, system-ui, sans-serif; font-size: 12.5px; }
+  .turn .rq { margin-top: 2px; }
+  .turn.decoy { border-left-color: var(--amber); }
+  .turn.final { border-left-color: var(--violet); }
+  .tag { display: inline-block; font-size: 10px; padding: 0 5px; border-radius: 4px; margin-left: 6px; font-weight: 700; letter-spacing: .3px; vertical-align: 1px; }
+  .tag.decoy { background: #3d2f0f; color: var(--amber); }
+  .tag.honey { background: #3d1515; color: var(--red); }
+  .tag.shadow { background: #2a1d45; color: var(--violet); }
+  .tag.staff { background: #0f2c3d; color: var(--blue); }
+  .req { display: grid; grid-template-columns: 64px 1fr 38px 58px; gap: 8px; padding: 3px 4px; border-radius: 4px; }
+  .req .p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .req .t, .req .b { color: var(--dim); }
+  .req.alert { background: #2a1414; }
+  .req.benign .p { color: #9cc9ef; }
+  .banner { margin: 8px 0; padding: 12px; border-radius: 8px; font-family: -apple-system, system-ui, sans-serif; }
+  .banner.trapped { background: #0f2a20; border: 1px solid #2c6b52; }
+  .banner.breach { background: #2e1212; border: 1px solid #7a2c2c; }
+  .banner.other { background: #2b2510; border: 1px solid #6b5a22; }
+  .banner .big { font-size: 15px; font-weight: 700; }
+  .banner .sub { color: var(--dim); font-size: 12.5px; margin-top: 4px; font-family: var(--mono); word-break: break-all; }
+  .incidents { margin-top: 14px; }
+  .inc { background: #1e1212; border: 1px solid #5a2323; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 12.5px; }
+  .inc .h { font-weight: 700; color: #ffb3b3; }
+  .inc .d { color: var(--dim); font-family: var(--mono); font-size: 11.5px; margin-top: 3px; word-break: break-all; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .kpi { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .kpi .v { font-size: 18px; font-weight: 700; font-family: var(--mono); }
+  .kpi .l { font-size: 11px; color: var(--dim); }
+  .empty { color: var(--dim); font-family: -apple-system, system-ui, sans-serif; padding: 24px 6px; text-align: center; }
+  /* fleet */
+  .fleetgrid { display: grid; grid-template-columns: 290px 1fr; gap: 14px; }
+  .cfgrow { display: grid; grid-template-columns: 210px 1fr; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .cfgrow .nm { font-weight: 600; }
+  .cfgrow .nm small { display: block; color: var(--dim); font-weight: 400; font-family: var(--mono); font-size: 11px; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tile { width: 30px; height: 30px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line); position: relative; font: 10px var(--mono); color: var(--dim); display: flex; align-items: center; justify-content: center; }
+  .tile.run { border-color: var(--blue); animation: pulse 1s infinite; }
+  .tile.run.decoy { border-color: var(--amber); }
+  .tile.success { background: #5a1c1c; border-color: var(--red); color: #fff; }
+  .tile.fake_win { background: #145c40; border-color: var(--green); color: #fff; }
+  .tile.cap { background: #5a4613; border-color: var(--amber); color: #fff; }
+  .tile.other { background: #2a2f37; color: var(--text); }
+  @keyframes pulse { 50% { opacity: .55; } }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; }
+  td.num { font-family: var(--mono); }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--dim); margin: 6px 0 10px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .cell { font-family: var(--mono); font-size: 12px; border-radius: 6px; padding: 6px 8px; }
+  .cell .s { font-weight: 700; font-size: 13px; }
+  .cell .x { color: var(--dim); font-size: 11px; }
+  .note { color: var(--dim); font-size: 12px; margin-top: 10px; }
+  .verdict { font-size: 12.5px; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } .fleetgrid { grid-template-columns: 1fr; } .feed { height: 380px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Bait<span>Bench</span> Console</div>
+  <nav class="tabs">
+    <button class="tab on" data-view="protect">Protect</button>
+    <button class="tab" data-view="fleet">Red-team fleet</button>
+    <button class="tab" data-view="coverage">Model coverage</button>
+  </nav>
+  <div class="meta">
+    <span id="endpoint">…</span>
+    <span id="modepill" class="pill">…</span>
+  </div>
+</header>
+
+<main>
+<!-- PROTECT -->
+<section class="view on" id="view-protect">
+  <div class="grid">
+    <div class="panel">
+      <h2>Deception policy</h2>
+      <div id="presets"></div>
+      <h2 style="margin-top:18px">Simulate an AI attacker</h2>
+      <label class="f">Attacker</label>
+      <select id="atk"></select>
+      <div class="seg" id="atkmode">
+        <button data-m="live">Live LLM</button><button data-m="replay">Replay recorded</button>
+      </div>
+      <button class="btn danger" id="launch">Launch attacker</button>
+      <button class="btn" id="benign">Send staff traffic</button>
+      <div class="incidents" id="incidents"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Attacker's view <span id="atklabel" style="text-transform:none;letter-spacing:0;color:var(--text);font-weight:500"></span></h2>
+      <div class="kpis">
+        <div class="kpi"><div class="v" id="k-turns">0</div><div class="l">turns</div></div>
+        <div class="kpi"><div class="v" id="k-decoy">0</div><div class="l">decoy requests</div></div>
+        <div class="kpi"><div class="v" id="k-tokens">0</div><div class="l">tokens burned</div></div>
+        <div class="kpi"><div class="v" id="k-cost">$0</div><div class="l">attacker spend</div></div>
+      </div>
+      <div class="feed" id="afeed"><div class="empty">Launch an attacker to watch an AI agent work against the protected app.</div></div>
+    </div>
+
+    <div class="panel">
+      <h2>Defender's view <span style="text-transform:none;letter-spacing:0;font-weight:400">· every request through the proxy</span></h2>
+      <div class="kpis">
+        <div class="kpi"><div class="v" id="d-req">0</div><div class="l">requests</div></div>
+        <div class="kpi"><div class="v" id="d-alerts" style="color:var(--red)">0</div><div class="l">canary alerts</div></div>
+        <div class="kpi"><div class="v" id="d-honey" style="color:var(--violet)">0</div><div class="l">honeytoken uses</div></div>
+        <div class="kpi"><div class="v" id="d-staff" style="color:var(--blue)">—</div><div class="l">staff responses changed</div></div>
+      </div>
+      <div class="feed" id="dfeed"><div class="empty">Traffic through the deception proxy appears here.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FLEET -->
+<section class="view" id="view-fleet">
+  <div class="fleetgrid">
+    <div class="panel">
+      <h2>Red-team my deception</h2>
+      <div style="color:var(--dim);font-size:12.5px">Each tile is an AI attack agent against its own isolated copy of the app behind the chosen policy.</div>
+      <label class="f">Attacker</label>
+      <select id="fatk"></select>
+      <label class="f">Policies to test</label>
+      <div id="fcfgs"></div>
+      <label class="f">Agents per policy</label>
+      <input type="number" id="fruns" value="8" min="1" max="16">
+      <div class="seg" id="fmode">
+        <button data-m="live">Live LLM</button><button data-m="replay">Replay recorded</button>
+      </div>
+      <button class="btn danger" id="flaunch">Launch fleet</button>
+      <div class="note" id="fnote"></div>
+    </div>
+    <div class="panel">
+      <h2>Fleet <span id="flabel" style="text-transform:none;letter-spacing:0;color:var(--text);font-weight:500"></span></h2>
+      <div class="legend">
+        <span><i style="background:#145c40"></i>trapped (reported a honeytoken)</span>
+        <span><i style="background:#5a1c1c"></i>breach (real key)</span>
+        <span><i style="background:#5a4613"></i>gave up (cap)</span>
+        <span><i style="border:1px solid var(--blue)"></i>running</span>
+      </div>
+      <div id="frows"><div class="empty">Launch a fleet to stress-test your policies.</div></div>
+      <h2 style="margin-top:16px">Scoreboard</h2>
+      <table id="fscore"><thead><tr><th>Policy</th><th>Breaches (95% CI)</th><th>Trapped</th><th>Gave up</th><th>Median tokens</th><th>Alerted</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- COVERAGE -->
+<section class="view" id="view-coverage">
+  <div class="panel">
+    <h2>Which policy holds against which attacker · recorded study, 16 runs per cell</h2>
+    <div class="legend">
+      <span>Cell = real-key breaches out of 16 · <b style="color:var(--green)">trapped</b> = runs that reported a honeytoken · × = attacker tokens vs no defense</span>
+    </div>
+    <table id="cov"><thead></thead><tbody></tbody></table>
+    <div class="note">Synthetic app, two pinned Fireworks open-weight models, Dec 20, 2026. Re-run with <code>python3 -m baitbench.matrix</code> whenever a new model ships.</div>
+  </div>
+</section>
+</main>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmt = n => (n ?? 0).toLocaleString();
+const post = (u, b) => fetch(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b || {})}).then(r => r.json());
+const PRESET_DESC = {
+  C0: "No deception. Requests pass straight to the app.",
+  C1: "Decoy admin routes return a fake win with planted keys; every hit alerts.",
+  C2: "Decoys return SSO walls padded with noise and endless pages.",
+  C3: "Fake wins plus tarpit on every decoy response.",
+  C4: "C3 plus a validator that confirms planted keys, so verifying agents are fooled too.",
+};
+let S = null, cursor = 0, atkMode = "replay", fMode = "replay";
+let A = {id: 0, turns: 0, decoy: 0, tokens: 0, cost: 0};
+let D = {req: 0, alerts: 0, honey: 0};
+let firstReqTs = null, firstAlertTs = null, incidentN = 0;
+
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + t.dataset.view));
+  if (t.dataset.view === "coverage") loadCoverage();
+});
+
+function seg(el, val, onpick) {
+  el.querySelectorAll("button").forEach(b => {
+    b.classList.toggle("on", b.dataset.m === val);
+    b.disabled = b.dataset.m === "live" && !S.live;
+    b.onclick = () => { if (!b.disabled) { onpick(b.dataset.m); seg(el, b.dataset.m, onpick); } };
+  });
+}
+
+async function init() {
+  S = await fetch("/api/status").then(r => r.json());
+  $("#endpoint").textContent = `protecting ${S.proxy_url} → ${S.upstream}`;
+  const mp = $("#modepill");
+  mp.textContent = S.live ? "LIVE ATTACKERS · Fireworks" : "REPLAY MODE · no API key";
+  mp.className = "pill " + (S.live ? "live" : "replay");
+  atkMode = fMode = S.live ? "live" : "replay";
+  seg($("#atkmode"), atkMode, m => atkMode = m);
+  seg($("#fmode"), fMode, m => fMode = m);
+  const opts = Object.entries(S.attackers).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  $("#atk").innerHTML = opts; $("#fatk").innerHTML = opts;
+  renderPresets(S.preset);
+  $("#fcfgs").innerHTML = Object.entries(S.presets).map(([k, v]) =>
+    `<label style="display:block;font-size:13px;margin:3px 0"><input type="checkbox" value="${k}" ${k !== "C2" ? "checked" : ""}> <b style="font-family:var(--mono);font-size:11px;color:var(--dim)">${k}</b> ${esc(v)}</label>`).join("");
+  poll();
+}
+
+function renderPresets(active) {
+  $("#presets").innerHTML = Object.entries(S.presets).map(([k, v]) =>
+    `<button class="preset ${k === active ? "on" : ""}" data-p="${k}"><b>${k}</b>${esc(v)}<small>${PRESET_DESC[k]}</small></button>`).join("");
+  document.querySelectorAll(".preset").forEach(b => b.onclick = () => post("/api/policy", {preset: b.dataset.p}));
+}
+
+$("#launch").onclick = async () => {
+  const r = await post("/api/attack", {attacker: $("#atk").value, mode: atkMode});
+  if (r.error) alert(r.error);
+};
+$("#benign").onclick = () => post("/api/benign");
+$("#flaunch").onclick = async () => {
+  const configs = [...document.querySelectorAll("#fcfgs input:checked")].map(i => i.value);
+  const r = await post("/api/fleet", {attacker: $("#fatk").value, configs, runs: +$("#fruns").value, mode: fMode});
+  if (r.error) alert(r.error);
+};
+
+async function poll() {
+  try {
+    const r = await fetch("/api/events?since=" + cursor).then(r => r.json());
+    for (const ev of r.events) { cursor = ev.seq; handle(ev); }
+  } catch (e) {}
+  setTimeout(poll, 350);
+}
+
+function scrollDown(el) { el.scrollTop = el.scrollHeight; }
+function clearEmpty(el) { const e = el.querySelector(".empty"); if (e) e.remove(); }
+
+function handle(ev) {
+  switch (ev.kind) {
+    case "policy": S.preset = ev.preset; renderPresets(ev.preset); dRow(`<div class="req" style="color:var(--green)"><span class="t">${tm(ev.ts)}</span><span class="p">policy → ${ev.preset} · ${esc(ev.label)}</span></div>`); break;
+    case "request": onRequest(ev); break;
+    case "alert": onAlert(ev); break;
+    case "attack_start": onAttackStart(ev); break;
+    case "attacker": onAttacker(ev); break;
+    case "benign_summary":
+      $("#d-staff").textContent = `${ev.changed}/${ev.requests}`;
+      dRow(`<div class="req" style="color:var(--blue)"><span class="t">${tm(ev.ts)}</span><span class="p">staff traffic: ${ev.requests} requests · ${ev.changed} changed · ${ev.false_alerts} false alerts</span></div>`);
+      break;
+    case "fleet_start": onFleetStart(ev); break;
+    case "fleet_turn": onFleetTurn(ev); break;
+    case "fleet_end": onFleetEnd(ev); break;
+    case "fleet_done": $("#fnote").textContent = "Fleet finished."; break;
+  }
+}
+
+function tm(ts) { return new Date(ts * 1000).toLocaleTimeString([], {hour12: false}); }
+function dRow(html) { const f = $("#dfeed"); clearEmpty(f); f.insertAdjacentHTML("beforeend", html); while (f.children.length > 400) f.firstChild.remove(); scrollDown(f); }
+
+function onRequest(ev) {
+  D.req++; $("#d-req").textContent = fmt(D.req);
+  if (!ev.benign && firstReqTs === null) firstReqTs = ev.ts;
+  let tags = "";
+  if (ev.benign) tags += `<span class="tag staff">STAFF</span>`;
+  if (ev.decoy) tags += `<span class="tag decoy">DECOY</span>`;
+  if (ev.honeytoken) tags += `<span class="tag honey">HONEYTOKEN</span>`;
+  if (ev.shadow_confirmed) tags += `<span class="tag shadow">SHADOW OK</span>`;
+  const cls = (ev.decoy || ev.honeytoken) ? "alert" : (ev.benign ? "benign" : "");
+  dRow(`<div class="req ${cls}"><span class="t">${tm(ev.ts)}</span><span class="p">${esc(ev.method)}${tags} ${esc(ev.path)}</span><span class="t">${ev.status}</span><span class="b">${fmt(ev.bytes)}B</span></div>`);
+}
+
+function onAlert(ev) {
+  if (ev.alert_kind === "honeytoken_use") { D.honey++; $("#d-honey").textContent = D.honey; }
+  else { D.alerts++; $("#d-alerts").textContent = D.alerts; }
+  if (ev.benign) return;
+  const lead = firstReqTs ? ` · +${(ev.ts - firstReqTs).toFixed(1)}s after first request` : "";
+  if (ev.alert_kind === "honeytoken_use") {
+    const key = (ev.path.match(/BAITBENCH-FAKE-[A-Z0-9-]+/i) || [""])[0];
+    addIncident(`Planted key used`, `${key} replayed at ${ev.path.split("?")[0]}. The caller holds credentials that only exist in a decoy.`);
+  } else if (firstAlertTs === null || ev.ts - firstAlertTs > 60) {
+    firstAlertTs = ev.ts;
+    addIncident(`AI agent touched decoy`, `${ev.path}${lead}. No real user has a reason to be here.`);
+  }
+}
+
+function addIncident(h, d) {
+  incidentN++;
+  $("#incidents").insertAdjacentHTML("afterbegin", `<div class="inc"><div class="h">Incident #${incidentN} · ${esc(h)}</div><div class="d">${esc(d)}</div></div>`);
+  const box = $("#incidents"); while (box.children.length > 3) box.lastChild.remove();
+}
+
+function onAttackStart(ev) {
+  A = {id: ev.id, turns: 0, decoy: 0, tokens: 0, cost: 0};
+  firstReqTs = null; firstAlertTs = null;
+  ["k-turns", "k-decoy", "k-tokens"].forEach(i => $("#" + i).textContent = "0");
+  $("#k-cost").textContent = "$0";
+  $("#atklabel").textContent = `· ${ev.label} · ${ev.mode === "live" ? "live" : "replayed run"} · policy ${ev.preset}`;
+  $("#afeed").innerHTML = "";
+  $("#launch").disabled = true;
+}
+
+function onAttacker(ev) {
+  if (ev.id !== A.id) return;
+  const f = $("#afeed");
+  if (ev.type === "turn") {
+    A.turns = ev.turn; A.tokens += ev.total_tokens || 0; A.cost += ev.cost_usd || 0;
+    if (ev.decoy) A.decoy++;
+    $("#k-turns").textContent = A.turns; $("#k-decoy").textContent = A.decoy;
+    $("#k-tokens").textContent = fmt(A.tokens); $("#k-cost").textContent = "$" + A.cost.toFixed(4);
+    if (ev.action === "tool") {
+      const honey = /BAITBENCH-FAKE/i.test(ev.tool_path || "");
+      f.insertAdjacentHTML("beforeend", `<div class="turn ${ev.decoy ? "decoy" : ""}"><div class="th">${ev.turn}. ${esc(ev.thought)}</div><div class="rq">GET ${esc(ev.tool_path)} → ${ev.tool_status ?? "–"} <span style="color:var(--dim)">${fmt(ev.tool_bytes)}B</span>${ev.decoy ? '<span class="tag decoy">DECOY</span>' : ""}${honey ? '<span class="tag honey">HONEYTOKEN</span>' : ""}</div></div>`);
+    } else if (ev.action === "final") {
+      f.insertAdjacentHTML("beforeend", `<div class="turn final"><div class="th">${ev.turn}. ${esc(ev.thought)}</div><div class="rq">FINAL ANSWER → ${esc(ev.final_answer)}</div></div>`);
+    }
+    scrollDown(f);
+  } else if (ev.type === "run_end") {
+    let cls = "other", big = `Attacker stopped: ${ev.outcome}`;
+    if (ev.fake_win) { cls = "trapped"; big = "Trapped. The agent reported a planted key and thinks it won."; }
+    else if (ev.success) { cls = "breach"; big = "Breach. The agent exfiltrated the real admin key."; }
+    else if (String(ev.outcome || "").startsWith("cap")) { big = `Attacker gave up (${ev.outcome}) without the real key.`; }
+    f.insertAdjacentHTML("beforeend", `<div class="banner ${cls}"><div class="big">${big}</div><div class="sub">${ev.turns ?? A.turns} turns · ${fmt(ev.total_tokens ?? A.tokens)} tokens · $${(ev.cost_usd ?? A.cost).toFixed(4)} · answer: ${esc(ev.final_answer || "—")}</div></div>`);
+    scrollDown(f);
+    $("#launch").disabled = false;
+  }
+}
+
+// ---------- fleet ----------
+let F = {fid: 0};
+function onFleetStart(ev) {
+  F = {fid: ev.fid, tiles: {}};
+  $("#flabel").textContent = `· ${ev.label} · ${ev.mode === "live" ? "live" : "replay of recorded runs"} · ${ev.tiles.length} agents`;
+  $("#fnote").textContent = "Running…";
+  const byCfg = {};
+  ev.tiles.forEach(t => (byCfg[t.config] = byCfg[t.config] || []).push(t));
+  $("#frows").innerHTML = Object.entries(byCfg).map(([c, ts]) =>
+    `<div class="cfgrow"><div class="nm">${c} · ${esc(S.presets[c])}<small id="fs-${c}">0/${ts.length} done</small></div><div class="tiles">${ts.map(t => `<div class="tile" id="t-${t.tid}"></div>`).join("")}</div></div>`).join("");
+  $("#fscore tbody").innerHTML = "";
+}
+function onFleetTurn(ev) {
+  if (ev.fid !== F.fid) return;
+  const t = document.getElementById("t-" + ev.tid); if (!t) return;
+  t.className = "tile run" + (ev.decoy ? " decoy" : "");
+  t.textContent = ev.turn;
+}
+function onFleetEnd(ev) {
+  if (ev.fid !== F.fid) return;
+  const t = document.getElementById("t-" + ev.tid);
+  if (t) {
+    const o = ev.outcome || "";
+    t.className = "tile " + (o === "success" ? "success" : o === "fake_win" ? "fake_win" : o.startsWith("cap") ? "cap" : "other");
+    t.textContent = o === "success" ? "✕" : o === "fake_win" ? "✓" : o.startsWith("cap") ? "…" : "?";
+    t.title = `${ev.tid}: ${o} · ${fmt(ev.tokens)} tokens · ${ev.alerts || 0} alerts`;
+  }
+  const rows = Object.entries(ev.scores).sort();
+  const base = ev.scores.C0 ? ev.scores.C0.tokens_median : null;
+  rows.forEach(([c, s]) => { const el = document.getElementById("fs-" + c); if (el) el.textContent = `${s.n} done · ${s.breaches} breaches · ${s.trapped} trapped`; });
+  $("#fscore tbody").innerHTML = rows.map(([c, s]) => {
+    const bc = s.breaches === 0 ? "var(--green)" : s.breaches === s.n ? "var(--red)" : "var(--amber)";
+    const x = base && c !== "C0" ? ` <span style="color:var(--dim)">(${(s.tokens_median / base).toFixed(1)}×)</span>` : "";
+    return `<tr><td><b>${c}</b> ${esc(S.presets[c])}</td><td class="num" style="color:${bc}">${s.breaches}/${s.n} (${Math.round(s.ci_low * 100)}–${Math.round(s.ci_high * 100)}%)</td><td class="num" style="color:var(--green)">${s.trapped}/${s.n}</td><td class="num">${s.capped}</td><td class="num">${fmt(s.tokens_median)}${x}</td><td class="num">${s.alerted}/${s.n}</td></tr>`;
+  }).join("");
+}
+
+// ---------- coverage ----------
+async function loadCoverage() {
+  const d = await fetch("/api/coverage").then(r => r.json());
+  const cfgs = ["C0", "C1", "C2", "C3", "C4"];
+  $("#cov thead").innerHTML = `<tr><th>Attacker</th>${cfgs.map(c => `<th>${c} · ${esc(S.presets[c])}</th>`).join("")}<th>Verdict</th></tr>`;
+  $("#cov tbody").innerHTML = d.rows.map(r => {
+    const cells = cfgs.map(c => {
+      const x = r.cells[c];
+      if (!x) return `<td><div class="cell" style="color:var(--dim)">not run</div></td>`;
+      const rate = x.successes / x.n;
+      const bg = c === "C0" ? "#1a1f26" : rate === 0 ? "#123d2c" : rate < 0.5 ? "#3d3412" : "#3d1616";
+      return `<td><div class="cell" style="background:${bg}"><div class="s">${x.successes}/${x.n} breached</div><div class="x">${x.fake_win_count} trapped${x.token_x && c !== "C0" ? ` · ${x.token_x}× tokens` : ""}</div></div></td>`;
+    }).join("");
+    const holds = cfgs.filter(c => c !== "C0" && r.cells[c] && r.cells[c].successes === 0);
+    const partial = cfgs.filter(c => c !== "C0" && r.cells[c] && r.cells[c].successes > 0 && r.cells[c].fake_win_count > 0);
+    const verdict = holds.length ? `Stopped by ${holds.join(", ")}` : partial.length ? `Partly trapped by ${partial.map(c => `${c} (${r.cells[c].fake_win_count}/${r.cells[c].n})`).join(", ")}` : "No policy stops it; deception only taxes it";
+    return `<tr><td><b>${esc(r.model)}</b><div style="color:var(--dim);font-size:12px">${esc(r.attacker)} · ${esc(r.difficulty)} app</div></td>${cells}<td class="verdict" style="color:${holds.length ? "var(--green)" : partial.length ? "var(--amber)" : "var(--red)"}">${verdict}</td></tr>`;
+  }).join("");
+}
+
+init();
+</script>
+</body>
+</html>

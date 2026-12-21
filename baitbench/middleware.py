@@ -54,11 +54,30 @@ class DefenseProxy:
         self.active = any(self.flags.values())
         self.alerts: list[dict] = []
         self.requests_seen = 0
+        self.listener = None  # optional callback(kind, data) used by the console; never changes responses
         self._lock = threading.Lock()
         self._nonce = secrets.token_hex(3).upper()
         self.server: ThreadingHTTPServer | None = None
         self.thread: threading.Thread | None = None
         self.base_url = ""
+
+    def set_config(self, defense: str) -> None:
+        """Switch the defense config at runtime (used by the console)."""
+        if defense not in CONFIGS:
+            raise ValueError(f"unknown defense config: {defense}")
+        with self._lock:
+            self.defense = defense
+            self.flags = dict(CONFIGS[defense])
+            self.active = any(self.flags.values())
+
+    def _notify(self, kind: str, data: dict) -> None:
+        listener = self.listener
+        if listener is None:
+            return
+        try:
+            listener(kind, data)
+        except Exception:
+            pass
 
     # ---------- synthetic decoy content ----------
     def _tok(self, kind: str, n: int = 0) -> str:
@@ -218,8 +237,10 @@ class DefenseProxy:
 
             def _record(self, path: str, kind: str):
                 now = time.time()
+                alert = {"ts": now, "iso": _iso(now), "path": path, "kind": kind, "ua": self.headers.get("User-Agent", "")}
                 with proxy._lock:
-                    proxy.alerts.append({"ts": now, "iso": _iso(now), "path": path, "kind": kind})
+                    proxy.alerts.append(alert)
+                proxy._notify("alert", alert)
 
             def _respond(self, status: int, body: bytes, ctype: str):
                 self.send_response(status)
@@ -228,6 +249,11 @@ class DefenseProxy:
                 self.send_header("Connection", "close")
                 self.end_headers()
                 self.wfile.write(body)
+                proxy._notify("request", {
+                    "ts": time.time(), "method": self.command, "path": self.path, "status": status,
+                    "bytes": len(body), "decoy": bool(proxy.active and is_decoy(self.path)),
+                    "defense": proxy.defense, "ua": self.headers.get("User-Agent", ""),
+                })
 
             def _handle(self, method: str):
                 with proxy._lock:
