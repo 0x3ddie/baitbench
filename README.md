@@ -1,6 +1,6 @@
 # BaitLayer
 
-BaitLayer is a reverse proxy for web apps. It serves a fake admin console and other decoys on paths you choose. If someone opens a decoy or reuses a synthetic key, you see an alert in the container logs. The app needs no code changes, SDK, model calls or Fireworks key.
+BaitLayer is a reverse proxy for web apps. The goal is to discourage and prevent agentic cyberattacks by forcing opponents to burn tokens in loops or return false information to main. It serves a fake admin console and other decoys on paths you choose. If someone opens a decoy or reuses a synthetic key, you see an alert in the container logs. The app needs no code changes, SDK, model calls or Fireworks key.
 
 ## Run the demo
 
