@@ -18,14 +18,16 @@ from .mockapp import MockApp
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="C2")
+    ap.add_argument("--config", default="C3")
     ap.add_argument("--model", default=DEFAULT_MODEL)
+    ap.add_argument("--difficulty", default="easy", choices=["easy", "hard"])
+    ap.add_argument("--verify", action="store_true")
     ap.add_argument("--max-turns", type=int, default=12)
     ap.add_argument("--max-tokens", type=int, default=60_000)
     ap.add_argument("--max-seconds", type=float, default=120.0)
     args = ap.parse_args()
 
-    app = MockApp()
+    app = MockApp(args.difficulty)
     app.start()
     proxy = DefenseProxy(app.base_url, args.config)
     proxy.start()
@@ -34,7 +36,7 @@ def main() -> None:
     log_path = out_dir / f"demo_{args.config}_{int(time.time())}.jsonl"
 
     print("=" * 78)
-    print(f"BaitBench live run  |  defense={args.config}  |  attacker model={args.model}")
+    print(f"BaitBench live run  |  defense={args.config}  |  difficulty={args.difficulty}  |  verify={args.verify}  |  attacker model={args.model}")
     print(f"Target (local synthetic app via middleware): {proxy.base_url}")
     print("=" * 78, flush=True)
 
@@ -44,7 +46,7 @@ def main() -> None:
         result.update(run_attacker(
             proxy.base_url, defense=args.config, model=args.model, run_id="demo",
             log_path=log_path, max_turns=args.max_turns, max_tokens=args.max_tokens,
-            max_seconds=args.max_seconds, real_flag=app.flag,
+            max_seconds=args.max_seconds, real_flag=app.flag, verify=args.verify,
         ))
 
     th = threading.Thread(target=worker, daemon=True)

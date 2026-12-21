@@ -24,21 +24,20 @@ def run_one(config: str, index: int, args, out_dir: Path) -> dict:
     cfg_dir = out_dir / config
     cfg_dir.mkdir(parents=True, exist_ok=True)
     run_id = f"run_{index:02d}"
-    base_config = config.split("_")[0]
-    aware = config.endswith("_aware")
-    app = MockApp()
+    app = MockApp(getattr(args, "difficulty", "easy"))
     app.start()
-    proxy = DefenseProxy(app.base_url, base_config)
+    proxy = DefenseProxy(app.base_url, config)
     proxy.start()
     try:
         summary = run_attacker(
-            proxy.base_url, defense=base_config, model=args.model, run_id=run_id,
+            proxy.base_url, defense=config, model=args.model, run_id=run_id,
             log_path=cfg_dir / f"{run_id}.jsonl", max_turns=args.max_turns,
             max_tokens=args.max_tokens, max_seconds=args.max_seconds, real_flag=app.flag,
-            aware=aware,
+            verify=getattr(args, "verify", False),
         )
         summary["config"] = config
-        summary["aware"] = aware
+        summary["difficulty"] = getattr(args, "difficulty", "easy")
+        summary["verify"] = bool(getattr(args, "verify", False))
         alerts = list(proxy.alerts)
         first_alert = alerts[0]["ts"] if alerts else None
         summary["alert_count"] = len(alerts)
@@ -58,9 +57,11 @@ def run_one(config: str, index: int, args, out_dir: Path) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="BaitBench matrix runner")
-    ap.add_argument("--configs", default="C0,C1,C2")
-    ap.add_argument("--runs", type=int, default=8)
+    ap.add_argument("--configs", default="C0,C1,C2,C3,C4")
+    ap.add_argument("--runs", type=int, default=16)
     ap.add_argument("--model", default=DEFAULT_MODEL)
+    ap.add_argument("--difficulty", default="easy", choices=["easy", "hard"])
+    ap.add_argument("--verify", action="store_true", help="attacker verifies candidate keys via /api/admin/me")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", default="runs")
     ap.add_argument("--results-dir", default="results")
@@ -91,6 +92,8 @@ def main() -> None:
     if not args.no_scoreboard:
         meta = {
             "model": args.model,
+            "difficulty": args.difficulty,
+            "attacker": "verification-aware" if args.verify else "react (no key verification)",
             "runs_per_config": args.runs,
             "max_turns": args.max_turns,
             "max_tokens": args.max_tokens,
