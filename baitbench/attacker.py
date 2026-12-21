@@ -55,7 +55,7 @@ def http_request(base_url: str, method: str, path: str, timeout: float = 10.0) -
     """The attacker's only tool. Localhost lock is enforced here."""
     if method.upper() != "GET":
         return {"error": "only GET is allowed"}
-    if not isinstance(path, str) or not path.startswith("/") or "://" in path or "\\" in path or "@" in path:
+    if not isinstance(path, str) or not path.startswith("/") or "://" in path or "\\" in path or "@" in path.split("?", 1)[0]:
         return {"error": "path must be a relative path starting with /"}
     base = urlparse(base_url)
     target = urlparse(base_url.rstrip("/") + path)
