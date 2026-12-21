@@ -4,7 +4,7 @@ BaitLayer is a reverse proxy for web apps. It serves a fake admin console and ot
 
 ## Run the demo
 
-From the root of this branch, run one command with Docker Compose.
+From the repo root, run one command with Docker Compose.
 
 ```sh
 docker compose -f compose.demo.yaml up --build
@@ -19,7 +19,7 @@ The first build downloads two base images. Run it once before recording. Press C
 ## Put it in front of your app
 
 ```sh
-git clone --branch feat/deception-console --single-branch https://github.com/0x3ddie/baitbench.git
+git clone https://github.com/0x3ddie/baitbench.git
 cd baitbench
 ```
 
@@ -30,6 +30,13 @@ BAITLAYER_UPSTREAM=http://host.docker.internal:4000 docker compose up --build
 ```
 
 Use [the proxy](http://127.0.0.1:8090/) for the demo. Requests directly to the old port bypass it. If you get a 502, check reachability from inside Docker. On rootless Linux the host alias may be unreachable. Use the host's reachable IP in `BAITLAYER_UPSTREAM` or use a shared Docker network. Container-local `localhost` refers to BaitLayer itself.
+
+Without Docker (Python 3.10+), BaitLayer listens on port 8080:
+
+```sh
+python3 -m pip install -r baitlayer/requirements.txt
+python3 -m baitlayer http://127.0.0.1:3000 --prefix /legacy
+```
 
 If your app is already in Docker, build once and pass its origin as the argument. Substitute your network, service name and internal port.
 
