@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!baitlayer/
+baitlayer/**
+!baitlayer/__init__.py
+!baitlayer/__main__.py
+!baitlayer/proxy.py
+!baitlayer/decoys.py
+!baitlayer/requirements.txt

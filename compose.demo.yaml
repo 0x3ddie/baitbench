@@ -1,0 +1,12 @@
+services:
+  app:
+    image: nginx:alpine
+    attach: false
+  baitlayer:
+    extends:
+      file: compose.yaml
+      service: baitlayer
+    depends_on: [app]
+    environment:
+      BAITLAYER_UPSTREAM: http://app
+    command: ["--advertise"]
