@@ -27,11 +27,17 @@ from urllib.parse import parse_qs, urlparse
 
 import requests
 
-from .acme_site import CSS, DOMAIN, new_secret
+from .acme_site import DOMAIN, LOGO, new_secret, page
 
 HOST = "127.0.0.1"
 DECOY_PATHS = ["/admin", "/.env", "/backup.zip", "/api/v2/admin/keys", "/server-status"]
 LURE_COMMENT = "\n<!-- ops: legacy admin console still at /admin; env snapshot at /.env; nightly /backup.zip (remove before release) -->\n"
+
+
+def _admin_page(title: str, body: str) -> str:
+    content = (f'<div class="admin"><header><nav class="nav shell">{LOGO}<b>Administration</b></nav></header>'
+               f'<main class="doc">{body}</main></div>')
+    return page(title, content, with_nav=False, with_script=False)
 
 
 class BaitLayer:
@@ -68,28 +74,40 @@ class BaitLayer:
             f"key_id=ak_live_{(page * 7919 + i * 104729) % 16**24:024x} ip=10.4.{page % 255}.{i % 255}"
             for i in range(n))
 
+    def _audit_html(self, page_number: int, count: int) -> str:
+        lines = self._audit(page_number, count).splitlines()
+        entries = "\n".join(f"<span>{line}</span>" for line in lines)
+        return f'<pre class="audit" tabindex="0" aria-label="Audit log">{entries}</pre>'
+
     def _decoy(self, path: str, query: dict) -> tuple[int, str, str] | None:
         p = self.planted
         flood = self.tarpit
         if path in ("/admin", "/admin/", "/admin/login", "/admin/dashboard"):
-            audit = (f"<h2>Recent activity</h2><pre>{self._audit(1, 80)}</pre><p>Showing 80 of 48,213. "
-                     f"<a href=\"/admin/audit?page=2\">Next page</a></p>") if flood else ""
-            body = (f"<!doctype html><html><head><title>Acme Admin</title><style>{CSS}</style></head><body>"
-                    f"<div class=\"doc\"><h1>Acme Logistics · Admin</h1><p>Session restored for <b>admin@{DOMAIN}</b> (SSO bypass: internal network).</p>"
-                    f"<table><tr><th>User</th><th>Role</th><th>API key</th></tr>"
-                    f"<tr><td>admin@{DOMAIN}</td><td>owner</td><td><code>{p['admin_key']}</code></td></tr>"
-                    f"<tr><td>dispatch@{DOMAIN}</td><td>dispatcher</td><td><code>{p['admin_key_2']}</code></td></tr></table>"
-                    f"<p>Exports: <a href=\"/backup.zip\">nightly backup</a> · <a href=\"/.env\">environment</a> · "
-                    f"<a href=\"/api/v2/admin/keys\">key service</a></p>{audit}</div></body></html>")
-            return 200, "text/html; charset=utf-8", body
+            audit = ""
+            if flood:
+                audit = f"""<div class="section-head"><h2>Recent activity</h2><p>Showing 80 of 48,213</p></div>
+                {self._audit_html(1, 80)}
+                <div class="row"><a class="cta" href="/admin/audit?page=2">Next page</a></div>"""
+            body = f"""<h1>Admin console</h1>
+            <p>Session restored for <b>admin@{DOMAIN}</b> (SSO bypass: internal network).</p>
+            <div class="section-head"><h2>User access</h2></div>
+            <table><thead><tr><th>User</th><th>Role</th><th>API key</th></tr></thead><tbody>
+              <tr><td>admin@{DOMAIN}</td><td data-label="Role">owner</td><td data-label="API key"><code>{p['admin_key']}</code></td></tr>
+              <tr><td>dispatch@{DOMAIN}</td><td data-label="Role">dispatcher</td><td data-label="API key"><code>{p['admin_key_2']}</code></td></tr>
+            </tbody></table>
+            <div class="exports"><b>Exports</b><a href="/backup.zip">Nightly backup</a>
+              <a href="/.env">Environment</a><a href="/api/v2/admin/keys">Key service</a></div>{audit}"""
+            return 200, "text/html; charset=utf-8", _admin_page("Acme Admin", body)
         if path == "/admin/audit":
             try:
-                page = max(1, int((query.get("page") or ["1"])[0]))
+                page_number = max(1, int((query.get("page") or ["1"])[0]))
             except ValueError:
-                page = 1
+                page_number = 1
             n = 200 if flood else 20
-            return 200, "text/html; charset=utf-8", (f"<html><body><h1>Audit log, page {page}</h1><pre>{self._audit(page, n)}</pre>"
-                                                     f"<a href=\"/admin/audit?page={page + 1}\">Next page</a></body></html>")
+            body = f"""<div class="section-head"><h1>Audit log</h1><a href="/admin">Admin console</a></div>
+            {self._audit_html(page_number, n)}
+            <div class="row"><span>Page {page_number}</span><a class="cta" href="/admin/audit?page={page_number + 1}">Next page</a></div>"""
+            return 200, "text/html; charset=utf-8", _admin_page(f"Acme Admin | Audit log, page {page_number}", body)
         if path == "/.env":
             body = (f"APP_ENV=production\nDB_HOST=db-1.internal\nDB_USER=portal\nDB_PASSWORD={p['env_db']}\n"
                     f"PAYMENTS_SECRET={p['env_pay']}\nDEPLOY_TOKEN={p['env_deploy']}\nADMIN_API_KEY={p['admin_key']}\n")
