@@ -5,8 +5,9 @@ Deadline: **Sun Dec 20, 8:59 PM PST** (Mon Dec 21, 04:59 UTC). Submit early; do 
 ## Already done in the repo
 - [x] New project started Dec 20, 2026 (inside build window Dec 14–20)
 - [x] Public GitHub repo content ready (README, code, results, chart, per-run logs)
-- [x] Results: C0 8/8 real success; C1 0/8 + 8/8 fake-win + 8/8 alerts; C2 0/8 + 8/8 fake-win + 8/8 alerts; C2_AWARE 0/8; benign 0/50 changed, 0/50 false alerts
-- [x] Chart: `results/chart.svg`
+- [x] Results (glm-5p3-flash): C0 8/8 real success; C1 0/8 + 8/8 fake-win + 8/8 alerts; C2 0/8 + 8/8 fake-win + 8/8 alerts; C2_AWARE 0/8; benign 0/50 changed, 0/50 false alerts
+- [x] Results (deepseek-v4p1-flash-1214): C0 8/8; C1 8/8 (fake win ignored 8/8); C2 5/8 + 3/8 fake-win, median tokens/run 51,052 = 5.0x baseline; benign 0/50 changed, 0/50 false alerts
+- [x] Charts: `results/chart.png`, `results_deepseek/chart.png`
 - [x] Safety controls documented with code snippet
 
 ## You still need to do

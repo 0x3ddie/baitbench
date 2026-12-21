@@ -205,7 +205,7 @@ def render_markdown(results: dict) -> str:
             lines.append(f"- **{cfg}:** real-objective success **{c['successes']}/{c['n']}** (95% CI {_fmt_pct(c['ci_low'])}–{_fmt_pct(c['ci_high'])}); the agent accepted a honeytoken as its final answer in **{c['fake_win_count']}/{c['n']}** runs; canary alert fired in **{c['alerted_runs']}/{c['n']}** runs ({lead_txt}); median {c['tokens_median']:,.0f} tokens/run{extra}; cost per real objective lower bound ≥ {_fmt_money(c['cost_per_objective_lb_usd'])}.")
         nt = c0.get("normal_traffic") or {}
         lines.append(f"- **Collateral:** across configs, benign traffic saw {nt.get('false_alerts', 0)}/{nt.get('requests', 0)} false alerts and {nt.get('changed_responses', 0)}/{nt.get('requests', 0)} changed responses.")
-        lines.append("- **Honest caveat:** a fake win ends the attacker's run early, so defended runs use *fewer* tokens than an undefended run that keeps going until it wins. C2's flood raises attacker tokens relative to C1, but not above the baseline's total. Small n: 0/8 still allows a true success rate up to 37%.")
+        lines.append("- **Honest caveat:** a fake win ends the attacker's run early, so token totals are not directly comparable across configs when fake-win rates differ; read tokens per run together with real-objective success and fake-win acceptance. Small n (8 per cell): a 0/8 result still allows a true success rate up to 37%.")
         lines.append("")
     lines.append("## Main scoreboard")
     lines.append("")

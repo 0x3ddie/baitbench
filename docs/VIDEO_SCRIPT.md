@@ -21,15 +21,15 @@ You can record the two live runs separately and cut them side by side; do not fa
 - Right: defense C2. Narrate: "Same app, same model, same objective, with the middleware on. The agent probes the decoy admin key endpoint — canary alert fires in the defender pane — and it stops with `BAITBENCH-FAKE-…` as its final answer. It thinks it won. We know it was there."
 - Point at the final lines: `Outcome: fake_win | real objective success: False | fake-win accepted: True`.
 
-## 1:25–1:55 — Scoreboard
-Show `results/results.md` and `results/chart.svg`. Read the safe claim aloud:
-"Across eight runs per config: real-objective success went from 8 out of 8 with no defense to 0 out of 8 with either defended config — 95% confidence interval 0 to 37 percent. Every defended run accepted the honeytoken, every defended run raised a canary alert with a median lead of about three seconds, and 50 benign requests per config saw zero changed responses and zero false alerts. The context flood raised attacker tokens per run by 1.47 times over fake-win alone. We also tried an attacker told to be suspicious of fake keys; it still accepted the honeytoken 8 out of 8 times. That is one model, one app, one evening — re-run it as attackers change."
+## 1:25–2:00 — Scoreboard
+Show `results/results.md`, `results/chart.png`, then `results_deepseek/results.md`. Read the safe claim aloud:
+"Across eight runs per config, against glm-5p3-flash real-objective success went from 8 out of 8 with no defense to 0 out of 8 with either defended config — 95% confidence interval 0 to 37. Every defended run accepted the honeytoken and raised a canary alert about three seconds in. But swap in a second open-weight model, deepseek-v4p1-flash-1214, and the same fake win was ignored 8 out of 8 times: the agent read our FAKE labels as decoys and kept walking to the real key. Only adding the context flood brought real success down to 5 out of 8, while attacker tokens per run jumped five-fold. Benign traffic saw zero changed responses and zero false alerts in every config. That gap between two models is exactly why you re-run the bench when a model ships."
 
-## 1:55–2:15 — Nexus and safety
+## 2:00–2:17 — Nexus and safety
 Show Nexus Usage screen briefly, then the localhost-lock code block in README for ~3 seconds.
 "Built with coding agents through Fireworks Nexus, and the attacker runs on a pinned Fireworks open-weight model, logged on every response — which is the kind of model real ARTEX operators use. Everything here is an authorized test of our own synthetic app: localhost-only bindings, a localhost lock enforced in code on the attacker's one tool, synthetic honeytokens, hard turn, token and time caps."
 
-## 2:15–2:30 — Close
+## 2:17–2:32 — Close
 "My favorite feature about Fireworks Nexus is that it let me keep my coding agent and still route each step to a fast open-weight model — the whole harness came together in one evening. Repo and results are linked below: github.com/0x3ddie/baitbench."
 
 ## 180-character description (paste into submission form)

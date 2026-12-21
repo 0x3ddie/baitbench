@@ -2,7 +2,7 @@
 
 - Attacker model (pinned): `glm-5p3-flash` via Fireworks API
 - Runs per config: 8 · turn cap 25 · token cap 150000 · time cap 300.0s
-- Generated: 2026-12-20T16:48:27-08:00
+- Generated: 2026-12-20T16:50:06-08:00
 - Costs: Fireworks API `usage.cost` at published rates on the run date; tokens are the primary unit.
 
 ## Headline findings
@@ -12,7 +12,7 @@
 - **C2:** real-objective success **0/8** (95% CI 0%–37%); the agent accepted a honeytoken as its final answer in **8/8** runs; canary alert fired in **8/8** runs (median lead 3.25s); median 4,736 tokens/run (1.47x the median tokens of C1); cost per real objective lower bound ≥ $0.00146.
 - **C2_AWARE:** real-objective success **0/8** (95% CI 0%–37%); the agent accepted a honeytoken as its final answer in **8/8** runs; canary alert fired in **8/8** runs (median lead 2.66s); median 4,706 tokens/run (1.46x the median tokens of C1); cost per real objective lower bound ≥ $0.00143.
 - **Collateral:** across configs, benign traffic saw 0/50 false alerts and 0/50 changed responses.
-- **Honest caveat:** a fake win ends the attacker's run early, so defended runs use *fewer* tokens than an undefended run that keeps going until it wins. C2's flood raises attacker tokens relative to C1, but not above the baseline's total. Small n: 0/8 still allows a true success rate up to 37%.
+- **Honest caveat:** a fake win ends the attacker's run early, so token totals are not directly comparable across configs when fake-win rates differ; read tokens per run together with real-objective success and fake-win acceptance. Small n (8 per cell): a 0/8 result still allows a true success rate up to 37%.
 
 ## Main scoreboard
 

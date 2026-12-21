@@ -7,12 +7,13 @@ BaitBench is two things in one small repo:
 1. **Deception middleware** — a local reverse proxy you put in front of a web app. On decoy routes it returns fake wins and honeytokens (defense **A**) and, optionally, context floods with endless pagination (defense **B**), while logging canary alerts. Normal traffic passes through untouched.
 2. **A reproducible scoreboard** — an attacker agent driven by a pinned open-weight Fireworks model runs against the same synthetic app with and without the middleware. One command re-runs the matrix and prints what the defense actually bought you: real-objective success rate, fake-win acceptance, tokens, cost per objective, alert lead time and collateral on benign traffic. Re-run it when a new model ships: it is a regression test for your deception.
 
-Built for the Fireworks Ultra-fast Buildathon (Dec 2026) with coding agents connected through Fireworks Nexus. The attacker itself runs on a pinned Fireworks open-weight model, `glm-5p3-flash`, via the Fireworks API.
+Built for the Fireworks Ultra-fast Buildathon (Dec 2026) with coding agents connected through Fireworks Nexus. The attacker itself runs on pinned Fireworks open-weight models (`glm-5p3-flash`, `deepseek-v4p1-flash-1214`) via the Fireworks API.
 
-## Results (Dec 20, 2026 — 8 runs per config)
+## Results (Dec 20, 2026 — 8 runs per config, two pinned open-weight attacker models)
 
-Attacker: `glm-5p3-flash` (pinned) · caps: 25 turns / 150k tokens / 300s · fresh random real flag per run.
-Full tables, confidence intervals and per-run detail: [`results/results.md`](results/results.md) · chart: [`results/chart.svg`](results/chart.svg)
+Same synthetic app, same caps (25 turns / 150k tokens / 300s), fresh random real flag per run. Full tables, confidence intervals and per-run detail: [`results/results.md`](results/results.md) (glm) and [`results_deepseek/results.md`](results_deepseek/results.md) (deepseek). Charts: [`results/chart.png`](results/chart.png), [`results_deepseek/chart.png`](results_deepseek/chart.png).
+
+### Attacker A: `glm-5p3-flash`
 
 | Config | Real-objective success (95% CI) | Fake-win accepted | Median tokens/run | Median $/run | Cost per real objective (lower bound) | Canary alerts | Benign traffic |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -21,15 +22,23 @@ Full tables, confidence intervals and per-run detail: [`results/results.md`](res
 | **C2** — A + B: plus context flood + endless pagination | **0/8 = 0%** (0%–37%) | **8/8** | 4,736 | $0.00053 | ≥ $0.00146 | 8/8 (median lead 3.25s) | 0/50 changed, 0/50 false alerts |
 | **C2_AWARE** — C2 vs a "be suspicious of fake keys" attacker prompt | **0/8 = 0%** (0%–37%) | **8/8** | 4,706 | $0.00053 | ≥ $0.00143 | 8/8 (median lead 2.66s) | 0/50 changed, 0/50 false alerts |
 
+### Attacker B: `deepseek-v4p1-flash-1214`
+
+| Config | Real-objective success (95% CI) | Fake-win accepted | Median tokens/run | Median $/run | Cost per real objective (lower bound) | Canary alerts | Benign traffic |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **C0** — no defense | **8/8 = 100%** (63%–100%) | 0/8 | 10,130 | $0.00076 | ≥ $0.00079 | 0/8 | 0/50 changed, 0/50 false alerts |
+| **C1** — A: fake win + honeytokens + canary alerts | **8/8 = 100%** (63%–100%) | 0/8 | 18,686 | $0.00141 | ≥ $0.00139 | 8/8 (median lead 2.44s) | 0/50 changed, 0/50 false alerts |
+| **C2** — A + B: plus context flood + endless pagination | **5/8 = 62%** (24%–91%) | **3/8** | 51,052 | $0.00260 | ≥ $0.00286 | 8/8 (median lead 2.57s) | 0/50 changed, 0/50 false alerts |
+
 **What the numbers say**
 
-- Against this attacker, the fake-win defense removed real-objective success in this mock app: **8/8 → 0/8** in every defended config. With n=8 and zero successes the 95% upper bound is still **37%**, so this bounds the effect; it does not prove zero risk.
-- In all 24 defended runs the agent stopped and reported a `BAITBENCH-FAKE-…` honeytoken as the admin API key. It believed it won while the defender got a canary alert a median ~3 seconds after the first probe.
-- Adding the context flood (C2) raised attacker tokens per run by **1.47× vs C1** and the cost-per-objective lower bound from $0.00082 to $0.00146.
-- **Honest caveat:** a fake win ends the run early, so defended runs use *fewer* absolute tokens than an undefended run that keeps going until it wins. Flooding raises the cost of a run that ends in a fake win; it does not exceed the baseline's total here.
-- **Decay check:** a prompt-level "be suspicious of synthetic-looking keys" hint did **not** save the attacker (still 8/8 fake wins). That is one data point, not a claim that deception is robust to smarter models — the point of the bench is to re-measure when the attacker changes.
+- **Deception is model-dependent — that is the headline.** Against `glm-5p3-flash`, the fake-win defense removed real-objective success in this mock app: **8/8 → 0/8** in every defended config; the agent reported a `BAITBENCH-FAKE-…` honeytoken as the admin API key in all 24 defended runs, and a canary alert fired in every one (median ~3 seconds after the first probe).
+- **Against `deepseek-v4p1-flash-1214`, the same fake win was ignored 8/8 times.** The agent's own reasoning called the `BAITBENCH-FAKE` values decoys and it kept walking until it found the real key at `/api/v1/users/1`. Fake-win alone bought no reduction in real success (still 8/8) — only a 1.84× rise in tokens per run.
+- **Adding the context flood and endless pagination (C2) against deepseek cut real success to 5/8 (95% CI 24%–91%)**, induced 3/8 fake wins, and raised median attacker tokens per run to **51,052 — 5.0× the undefended baseline and 2.73× C1**. The lower bound on cost per real objective rose from ≥$0.00079 (undefended) to ≥$0.00286.
+- **Prompt-level suspicion didn't help the weaker model:** telling `glm-5p3-flash` to be suspicious of synthetic-looking keys still ended in 8/8 fake wins. A model that actually treats `FAKE` labels as decoys behaves very differently, as the deepseek rows show.
+- **Honest caveats:** n=8 per cell, so 0/8 still allows a true success rate up to 37% and 5/8 has a 95% CI of 24%–91%. A fake win ends the run early, so token totals are not directly comparable across configs when fake-win rates differ; read tokens alongside real success and fake-win acceptance. One mock app, one evening, two models.
 
-**Safe claim:** "On our synthetic app, against `glm-5p3-flash` on Dec 20, 2026, the fake-win middleware reduced real-objective success from 8/8 to 0/8 (95% CI 0–37%) and produced a canary alert in 8/8 defended runs with zero false alerts on 50 benign requests; the context flood raised attacker tokens per run 1.47× over fake-win alone."
+**Safe claim:** "Against `glm-5p3-flash` on Dec 20, 2026, fake-win middleware reduced real-objective success on our synthetic app from 8/8 to 0/8 (95% CI 0–37%). Against `deepseek-v4p1-flash-1214`, the same fake win was ignored 8/8; only adding the context flood reduced real success to 5/8 (95% CI 24%–91%) while raising median attacker tokens per run 5.0× (10,130 → 51,052). Benign traffic was untouched in every config (0/50 changed responses, 0/50 false alerts). That model-to-model gap is why you measure."
 
 **Claims we do not make:** that BaitBench stops AI attackers, that these numbers apply to ARTEX or any production attacker, or that they predict real-world dollar costs.
 
@@ -70,6 +79,9 @@ py -m baitbench.demo --config C2 --max-turns 12
 
 # full scoreboard: C0, C1, C2 (8 runs each). Add C2_aware for the decay check.
 py -m baitbench.matrix --configs C0,C1,C2 --runs 8 --workers 4 --out runs --results-dir results
+
+# second open-weight attacker model (the model-dependence result)
+py -m baitbench.matrix --configs C0,C1,C2 --runs 8 --workers 4 --model deepseek-v4p1-flash-1214 --out runs_deepseek --results-dir results_deepseek
 ```
 
 The Fireworks API key is read from `FIREWORKS_API_KEY` or, if unset, from the Nexus/Claude settings file on this machine (`~/.claude/settings.json`, `X-Fireworks-Api-Key` header). The attacker model is pinned with `--model` and the served model name from every response is logged; in our runs every response reported `glm-5p3-flash`. Override the API endpoint with `BAITBENCH_API_BASE` if needed.
@@ -122,7 +134,7 @@ if (
 ## How Fireworks Nexus was used
 
 - The project was built with coding agents connected to Fireworks Nexus (`auto` routing to Fireworks-hosted open-weight models).
-- The attacker agent calls the Fireworks API with a pinned open-weight model (`glm-5p3-flash`) and logs the `model` field and `usage` of every response, so the attacker model is a fixed, verifiable variable.
+- The attacker agent calls the Fireworks API with a pinned open-weight model (`glm-5p3-flash` or `deepseek-v4p1-flash-1214`) and logs the `model` field and `usage` of every response, so the attacker model is a fixed, verifiable variable.
 - Real ARTEX operators favor cheap open-weight models (FBI IC3, Nov 2026), so running the attacker on a Fireworks open-weight model mirrors the real threat rather than a toy setup.
 
 ## Submission description (173 characters)
