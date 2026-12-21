@@ -2,7 +2,7 @@
 
 - Attacker model (pinned): `deepseek-v4p1-flash-1214` via Fireworks API
 - Runs per config: 8 · turn cap 25 · token cap 150000 · time cap 300.0s
-- Generated: 2026-12-20T16:50:06-08:00
+- Generated: 2026-12-20T16:50:24-08:00
 - Costs: Fireworks API `usage.cost` at published rates on the run date; tokens are the primary unit.
 
 ## Headline findings

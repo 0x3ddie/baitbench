@@ -303,7 +303,9 @@ def render_svg(results: dict) -> str:
         parts.append(f'<line x1="{cx:.1f}" y1="{y_lo:.1f}" x2="{cx:.1f}" y2="{y_hi:.1f}" stroke="#111" stroke-width="2"/>')
         parts.append(f'<line x1="{cx - 8:.1f}" y1="{y_lo:.1f}" x2="{cx + 8:.1f}" y2="{y_lo:.1f}" stroke="#111" stroke-width="2"/>')
         parts.append(f'<line x1="{cx - 8:.1f}" y1="{y_hi:.1f}" x2="{cx + 8:.1f}" y2="{y_hi:.1f}" stroke="#111" stroke-width="2"/>')
-        parts.append(f'<text x="{cx:.1f}" y="{min(y_lo - 6, y0 + panel_h - 6):.1f}" font-size="11" text-anchor="middle" font-weight="600" fill="#111">{c["successes"]}/{c["n"]}</text>')
+        label_y = y0 + 24 if y_lo <= y0 + 26 else y_lo - 6
+        label_fill = "#ffffff" if y_lo <= y0 + 26 else "#111"
+        parts.append(f'<text x="{cx:.1f}" y="{label_y:.1f}" font-size="11" text-anchor="middle" font-weight="600" fill="{label_fill}">{c["successes"]}/{c["n"]}</text>')
         parts.append(f'<text x="{cx:.1f}" y="{y0 + panel_h + 18}" font-size="12" text-anchor="middle" font-weight="600" fill="#222">{c["config"]}</text>')
         parts.append(f'<text x="{cx:.1f}" y="{y0 + panel_h + 32}" font-size="9.5" text-anchor="middle" fill="#666">{SHORT_LABELS.get(c["config"], DEFENSE_LABELS.get(c["config"], ""))}</text>')
 

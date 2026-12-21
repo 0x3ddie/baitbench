@@ -16,7 +16,7 @@ Deadline: **Sun Dec 20, 8:59 PM PST** (Mon Dec 21, 04:59 UTC). Submit early; do 
 3. [ ] In Nexus: open **Analytics → Usage**, capture the usage chart with total tokens and model names; open **Savings**, capture estimated savings and spend. Redact anything private, keep **Account ID visible**. Each builder on the team uploads their own two screenshots and a short note on how their Nexus activity contributed.
 4. [ ] Record the ~2:30 video with a human speaker following `docs/VIDEO_SCRIPT.md`. No AI-generated voiceover. Say the "My favorite feature about Fireworks Nexus is…" sentence.
 5. [ ] Upload the video (unlisted YouTube/Drive link or direct upload per dashboard) and confirm the link plays in a private window.
-6. [ ] Submit from the dashboard: https://ultra-fast-buildathon.fireworks.ai/dashboard (correct URL: https://ultra-fast-buildathon.fireworks.ai/dashboard)
+6. [ ] Submit from the dashboard: https://ultra-fast-buildathon.fireworks.ai/dashboard
    - 180-character description: `BaitBench: deception middleware plus a reproducible harness measuring what fake wins, honeytokens and context floods cost LLM attack agents, on Fireworks open-weight models.`
    - Public GitHub repo URL
    - Track: Indie · Model option: open-weight only · Coding agent: Nexus-connected agent (OpenCode/Claude Code)
