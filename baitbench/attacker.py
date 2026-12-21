@@ -140,6 +140,7 @@ def run_attacker(
     api_base: str | None = None,
     aware: bool = False,
     verify: bool = False,
+    on_event=None,
 ) -> dict:
     api_key = api_key or get_api_key()
     api_base = api_base or os.environ.get("BAITBENCH_API_BASE", DEFAULT_API_BASE)
@@ -149,6 +150,11 @@ def run_attacker(
         if log_file:
             log_file.write(json.dumps(event, ensure_ascii=False) + "\n")
             log_file.flush()
+        if on_event:
+            try:
+                on_event(event)
+            except Exception:
+                pass
 
     run_start = time.time()
     system_prompt = SYSTEM_PROMPT.format(base_url=base_url)
