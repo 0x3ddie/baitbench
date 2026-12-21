@@ -19,11 +19,12 @@ Deadline: **Sun Dec 20, 8:59 PM PST** (Mon Dec 21, 04:59 UTC). Submit early; do 
 1. [ ] Confirm the GitHub repo is public: `gh repo view 0x3ddie/baitbench --web`
 2. [ ] Read the official rules once: https://ultra-fast-buildathon.fireworks.ai/rules and https://ultra-fast-buildathon.fireworks.ai/what-to-submit
 3. [ ] In Nexus: open **Analytics → Usage**, capture the usage chart with total tokens and model names; open **Savings**, capture estimated savings and spend. Redact anything private, keep **Account ID visible**. Each builder on the team uploads their own two screenshots and a short note on how their Nexus activity contributed.
-4. [ ] Record the ~2:35 video with a human speaker following `docs/VIDEO_SCRIPT.md`. No AI-generated voiceover. Say the "My favorite feature about Fireworks Nexus is…" sentence.
+4. [ ] Record the ~4:00 video with a human speaker following `docs/VIDEO_SCRIPT.md`. No AI-generated voiceover. Say the "My favorite feature about Fireworks Nexus is…" sentence.
 5. [ ] Upload the video (unlisted YouTube/Drive link or direct upload per dashboard) and confirm the link plays in a private window.
 6. [ ] Submit from the dashboard: https://ultra-fast-buildathon.fireworks.ai/dashboard
-   - 180-character description: `BaitBench: a deception layer that traps AI attack agents with fake wins, honeytokens and tarpits, plus a red-team fleet on Fireworks open-weight models that proves it still works.`
+   - 180-character description: `BaitLayer adds decoys to a web app with one Docker container. BaitBench measures how often AI agents on Fireworks take the bait in a controlled test.`
    - Public GitHub repo URL: https://github.com/0x3ddie/baitbench
+   - Link [the Docker demo branch](https://github.com/0x3ddie/baitbench/tree/feat/deception-console) in the walkthrough if the default branch still lacks the container.
    - Track: Indie · Model option: open-weight only · Coding agent: Nexus-connected agent (OpenCode/Claude Code)
    - List every builder; each confirms their own proof upload; one builder submits the project.
 7. [ ] Save a timestamped copy / screenshot of the submitted confirmation.

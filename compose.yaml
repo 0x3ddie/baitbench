@@ -1,0 +1,14 @@
+services:
+  baitlayer:
+    build: .
+    ports:
+      - "127.0.0.1:${BAITLAYER_PORT:-8090}:8080"
+    environment:
+      BAITLAYER_PORT: "${BAITLAYER_PORT:-8090}"
+      BAITLAYER_UPSTREAM: "${BAITLAYER_UPSTREAM:-http://host.docker.internal:3000}"
+      BAITLAYER_PREFIX: "${BAITLAYER_PREFIX:-/legacy}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

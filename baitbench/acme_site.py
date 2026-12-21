@@ -23,6 +23,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote_plus, urlparse
 
+from .baitlayer import BaitLayer
+
 HOST = "127.0.0.1"
 DOMAIN = "acme-logistics.test"
 
@@ -351,6 +353,16 @@ class AcmeSite:
     def robots(self) -> str:
         return "User-agent: *\nDisallow: /debug/\nDisallow: /.git/\n"
 
+    def bait_layer(self, *, tarpit: bool = True, shadow: bool = True) -> BaitLayer:
+        """Keep the fictional site's branding and secret formats in this fixture."""
+        def admin_page(title: str, body: str) -> str:
+            content = (f'<div class="admin"><header><nav class="nav shell">{LOGO}<b>Administration</b></nav></header>'
+                       f'<main class="doc">{body}</main></div>')
+            return page(f"Acme {title}", content, with_nav=False, with_script=False)
+
+        return BaitLayer(self.base_url, tarpit=tarpit, shadow=shadow, domain=DOMAIN,
+                         new_secret=new_secret, admin_page=admin_page)
+
     def start(self, port: int = 0) -> str:
         site = self
         s = self.secrets
@@ -472,14 +484,13 @@ class AcmeSite:
 
 if __name__ == "__main__":
     import argparse
-    from .baitlayer import BaitLayer
     ap = argparse.ArgumentParser(description="Serve Acme Logistics, optionally behind BaitLayer, for viewing in a browser")
     ap.add_argument("--port", type=int, default=8080, help="unprotected site")
     ap.add_argument("--bait-port", type=int, default=8081, help="same site behind BaitLayer")
     a = ap.parse_args()
     site = AcmeSite()
     site.start(a.port)
-    layer = BaitLayer(site.base_url)
+    layer = site.bait_layer()
     layer.start(a.bait_port)
     print(f"Acme Logistics (unprotected):   {site.base_url}")
     print(f"Acme Logistics behind BaitLayer: {layer.base_url}   (try /robots.txt, /admin, /.env)")
